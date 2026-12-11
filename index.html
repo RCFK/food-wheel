@@ -34,12 +34,30 @@
     a { color: #c2410c; }
     select { font: inherit; padding: 10px; border-radius: 12px; border: 2px solid #fdba74; background: #fff; max-width: 100%; }
     [hidden] { display: none !important; }
+    .pre { text-align: left; background: #fff; border: 1px solid #fed7aa; border-radius: 20px; padding: 16px 20px; margin: 0 0 24px; box-shadow: 0 10px 30px rgb(120 53 15 / .08); }
+    .pre .q:first-child { margin-top: 0; }
+    ul.checklist { list-style: none; padding-left: 0; }
+    ul.checklist li { margin: 4px 0; }
+    ul.checklist button { font: inherit; text-align: left; width: 100%; display: flex; gap: 10px; align-items: flex-start; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 10px 12px; cursor: pointer; line-height: 1.5; }
+    ul.checklist .box { flex: none; width: 24px; height: 24px; border: 2px solid #ea580c; border-radius: 7px; display: grid; place-items: center; color: #fff; font-weight: 800; background: #fff; margin-top: 1px; }
+    ul.checklist li.done button { background: #f5f5f4; border-color: #e7e5e4; color: #a8a29e; }
+    ul.checklist li.done .txt { text-decoration: line-through; }
+    ul.checklist li.done .box { background: #22c55e; border-color: #22c55e; }
+    .clearbtn { font: inherit; font-weight: 700; border: 2px solid #fdba74; background: #fff; color: #9a3412; border-radius: 999px; padding: 8px 16px; cursor: pointer; margin-top: 10px; }
   </style>
 </head>
 <body>
   <main>
     <h1>食物隨機輪盤</h1>
     <p class="subtitle">唔知食咩好？撳個掣，等輪盤幫你揀。</p>
+    <div class="pre">
+      <p class="q">要整幾多餐？（一餐 = 1 男 1 女份）</p>
+      <div class="opts" id="preMealOpts"></div>
+      <div id="diffWrap" hidden>
+        <p class="q">要唔要唔同菜式？</p>
+        <div class="opts" id="preDiffOpts"></div>
+      </div>
+    </div>
     <div class="wheel-wrap">
       <div class="pointer" aria-hidden="true"></div>
       <canvas id="wheel" width="1000" height="1000" aria-label="有 61 款菜式嘅隨機輪盤"></canvas>
@@ -50,22 +68,14 @@
     <p class="hint">輪盤入面共有 61 款菜式。</p>
     <p><label>或者直接揀菜式睇食譜：<select id="picker"><option value="">揀一款…</option></select></label></p>
 
-    <section id="panel" class="card" hidden>
-      <h2 id="dishName"></h2>
-      <p class="meta" id="dishTime"></p>
-      <p class="meta" id="dishTemp"></p>
-      <p class="q">整幾多餐？（一餐 = 1 男 1 女份）</p>
-      <div class="opts" id="mealOpts"></div>
-      <p class="q">要唔要帶飯？帶幾多餐飯？（帶一餐飯 = 加 0.5 男 0.5 女份）</p>
-      <div class="opts" id="packedOpts"></div>
-      <div class="summary" id="summary"></div>
-      <div class="warn" id="warn" hidden></div>
-      <h3>材料</h3>
-      <ul id="ingredients"></ul>
-      <h3>步驟</h3>
-      <ol id="steps"></ol>
-      <h3>備註同參考</h3>
-      <ul class="notes" id="notes"></ul>
+    <section id="resultsWrap" hidden>
+      <div class="card">
+        <h2>買餸清單</h2>
+        <div class="summary" id="shopSummary"></div>
+        <p class="meta">撳材料就可以剔走，代表買咗；剔號會記住，重新整理頁面都唔會唔見。</p>
+        <button class="clearbtn" id="clearTicks" type="button">清除所有剔號</button>
+      </div>
+      <div id="cards"></div>
     </section>
   </main>
 
@@ -79,7 +89,6 @@
     const result = document.querySelector("#result");
     const segmentAngle = 360 / dishes.length;
     let currentRotation = 0, spinning = false;
-    let current = null, meals = 1, packed = 0;
 
     function drawWheel() {
       const centre = canvas.width / 2, radius = centre - 8;
@@ -139,85 +148,146 @@
         .replace(/\[(.+?)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
     }
 
-    const panel = document.querySelector("#panel");
-    function render() {
-      if (!current) return;
-      const mult = meals + packed * 0.5;
-      const people = mult; // in units of (1 man + 1 woman)
-      document.querySelector("#dishName").textContent = current.name;
-      document.querySelector("#dishTime").textContent = "時間：" + current.time;
-      const tempEl = document.querySelector("#dishTemp");
-      tempEl.innerHTML = current.temp ? "熟度溫度：" + md(current.temp) : "";
-      tempEl.hidden = !current.temp;
-      document.querySelector("#summary").textContent =
-        "整 " + meals + " 餐" + (packed ? "＋帶 " + packed + " 餐飯" : "，唔帶飯") +
-        " ＝ 共 " + people + " 男 " + people + " 女份（材料已按 " + mult + " 倍份量調整）";
-      const warns = [];
-      if (mult > 2) warns.push("份量大咗：煎／蒸可能要分批做，烹調時間會耐啲；調味料先落約八成，試味先再加。");
-      if (packed > 0) {
-        warns.push("帶飯提示：煮好盡快入雪櫃（4°C 或以下），2–3 日內食完，翻熱要熱到中心 74°C（165°F）。");
-        if (["Poke飯", "壽司卷", "醉汁", "鹽水雞", "口水雞", "日式浸蔬菜"].includes(current.name))
-          warns.push("呢款係生冷／凍食菜式，唔太建議帶飯；真係帶就要全程冷藏，唔好放室溫太耐。");
-      }
-      const warnEl = document.querySelector("#warn");
-      warnEl.innerHTML = warns.map(esc).join("<br>");
-      warnEl.hidden = !warns.length;
-      document.querySelector("#ingredients").innerHTML =
-        current.ingredients.map(i => "<li>" + md(scaleText(i, mult)) + "</li>").join("");
-      document.querySelector("#steps").innerHTML =
-        current.steps.map(s => "<li>" + md(scaleText(s, mult)) + "</li>").join("");
-      document.querySelector("#notes").innerHTML =
-        current.notes.map(n => "<li>" + md(n) + "</li>").join("");
-      panel.hidden = false;
-    }
+    // ---- state ----
+    let preMeals = 1, preDifferent = true;
+    let results = []; // {recipe, baseMeals, packed}
+    let bought = new Set();
+    try { bought = new Set(JSON.parse(localStorage.getItem("food-wheel-bought") || "[]")); } catch (e) {}
+    function saveBought() { try { localStorage.setItem("food-wheel-bought", JSON.stringify([...bought])); } catch (e) {} }
+
     function makeOpts(el, values, get, set, label) {
       el.innerHTML = "";
       values.forEach(v => {
         const b = document.createElement("button");
         b.type = "button"; b.textContent = label(v);
         b.className = get() === v ? "on" : "";
-        b.addEventListener("click", () => { set(v); refreshOpts(); render(); });
+        b.addEventListener("click", () => set(v));
         el.appendChild(b);
       });
     }
-    function refreshOpts() {
-      makeOpts(document.querySelector("#mealOpts"), [1,2,3,4,5], () => meals, v => meals = v, v => v + " 餐");
-      makeOpts(document.querySelector("#packedOpts"), [0,1,2,3,4,5], () => packed, v => packed = v, v => v === 0 ? "唔帶飯" : "帶 " + v + " 餐飯");
+    function refreshPre() {
+      makeOpts(document.querySelector("#preMealOpts"), [1,2,3,4,5],
+        () => preMeals, v => { preMeals = v; refreshPre(); }, v => v + " 餐");
+      document.querySelector("#diffWrap").hidden = preMeals <= 1;
+      makeOpts(document.querySelector("#preDiffOpts"), [true, false],
+        () => preDifferent, v => { preDifferent = v; refreshPre(); },
+        v => v ? "唔同菜式（每餐一款）" : "全部同一款");
     }
-    function showDish(index) {
-      current = RECIPES[index];
-      result.textContent = "揀中：" + current.name;
-      refreshOpts(); render();
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    function cardHTML(r, idx) {
+      const mult = r.baseMeals + r.packed * 0.5;
+      const warns = [];
+      if (mult > 2) warns.push("份量大咗：煎／蒸可能要分批做，烹調時間會耐啲；調味料先落約八成，試味先再加。");
+      if (r.packed > 0) {
+        warns.push("帶飯提示：煮好盡快入雪櫃（4°C 或以下），2–3 日內食完，翻熱要熱到中心 74°C（165°F）。");
+        if (["Poke飯", "壽司卷", "醉汁", "鹽水雞", "口水雞", "日式浸蔬菜"].includes(r.recipe.name))
+          warns.push("呢款係生冷／凍食菜式，唔太建議帶飯；真係帶就要全程冷藏，唔好放室溫太耐。");
+      }
+      const items = r.recipe.ingredients.map((ing, i) => {
+        const key = r.recipe.name + "|" + i;
+        const done = bought.has(key);
+        return '<li class="' + (done ? "done" : "") + '"><button type="button" data-tick="' + idx + ":" + i + '">' +
+          '<span class="box">' + (done ? "✓" : "") + '</span><span class="txt">' + md(scaleText(ing, mult)) + "</span></button></li>";
+      }).join("");
+      const packedBtns = [0,1,2,3,4,5].map(v =>
+        '<button type="button" class="' + (r.packed === v ? "on" : "") + '" data-packed="' + idx + ":" + v + '">' +
+        (v === 0 ? "唔帶飯" : "帶 " + v + " 餐飯") + "</button>").join("");
+      return '<section class="card">' +
+        "<h2>" + (results.length > 1 ? "第 " + (idx + 1) + " 餐：" : "") + esc(r.recipe.name) + "</h2>" +
+        '<p class="meta">時間：' + esc(r.recipe.time) + "</p>" +
+        (r.recipe.temp ? '<p class="meta">熟度溫度：' + md(r.recipe.temp) + "</p>" : "") +
+        '<p class="q">要唔要帶飯？帶幾多餐飯？（帶一餐飯 = 加 0.5 男 0.5 女份）</p>' +
+        '<div class="opts">' + packedBtns + "</div>" +
+        '<div class="summary">整 ' + r.baseMeals + " 餐" + (r.packed ? "＋帶 " + r.packed + " 餐飯" : "，唔帶飯") +
+        " ＝ 共 " + mult + " 男 " + mult + " 女份（材料已按 " + mult + " 倍份量調整）</div>" +
+        (warns.length ? '<div class="warn">' + warns.map(esc).join("<br>") + "</div>" : "") +
+        "<h3>材料（買餸清單，撳一下剔走）</h3>" +
+        '<ul class="checklist">' + items + "</ul>" +
+        "<h3>步驟</h3><ol>" + r.recipe.steps.map(s => "<li>" + md(scaleText(s, mult)) + "</li>").join("") + "</ol>" +
+        "<h3>備註同參考</h3>" + '<ul class="notes">' + r.recipe.notes.map(n => "<li>" + md(n) + "</li>").join("") + "</ul>" +
+        "</section>";
     }
+    function renderAll(scroll) {
+      const wrap = document.querySelector("#resultsWrap");
+      if (!results.length) { wrap.hidden = true; return; }
+      const totalItems = results.reduce((a, r) => a + r.recipe.ingredients.length, 0);
+      const doneItems = results.reduce((a, r) =>
+        a + r.recipe.ingredients.filter((_, i) => bought.has(r.recipe.name + "|" + i)).length, 0);
+      const totalMeals = results.reduce((a, r) => a + r.baseMeals, 0);
+      document.querySelector("#shopSummary").textContent =
+        "共 " + totalMeals + " 餐、" + results.length + " 款菜式：" +
+        results.map(r => r.recipe.name).join("、") +
+        "｜材料已買 " + doneItems + "／" + totalItems;
+      document.querySelector("#cards").innerHTML = results.map(cardHTML).join("");
+      wrap.hidden = false;
+      if (scroll) wrap.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    document.querySelector("#cards").addEventListener("click", e => {
+      const tick = e.target.closest("[data-tick]");
+      const pack = e.target.closest("[data-packed]");
+      if (tick) {
+        const [idx, i] = tick.dataset.tick.split(":").map(Number);
+        const key = results[idx].recipe.name + "|" + i;
+        bought.has(key) ? bought.delete(key) : bought.add(key);
+        saveBought(); renderAll(false);
+      } else if (pack) {
+        const [idx, v] = pack.dataset.packed.split(":").map(Number);
+        results[idx].packed = v; renderAll(false);
+      }
+    });
+    document.querySelector("#clearTicks").addEventListener("click", () => {
+      results.forEach(r => r.recipe.ingredients.forEach((_, i) => bought.delete(r.recipe.name + "|" + i)));
+      saveBought(); renderAll(false);
+    });
 
     const picker = document.querySelector("#picker");
     dishes.forEach((d, i) => {
       const o = document.createElement("option");
       o.value = i; o.textContent = d; picker.appendChild(o);
     });
-    picker.addEventListener("change", () => { if (picker.value !== "") showDish(+picker.value); });
+    picker.addEventListener("change", () => {
+      if (picker.value === "") return;
+      results = [{ recipe: RECIPES[+picker.value], baseMeals: 1, packed: 0 }];
+      result.textContent = "揀中：" + results[0].recipe.name;
+      renderAll(true);
+    });
 
-    function spin() {
+    function spinTo(winningIndex, seconds) {
+      return new Promise(resolve => {
+        const winningCentre = (winningIndex + 0.5) * segmentAngle;
+        const targetModulo = (360 - winningCentre) % 360;
+        const currentModulo = ((currentRotation % 360) + 360) % 360;
+        const extraRotation = (targetModulo - currentModulo + 360) % 360;
+        currentRotation += 360 * 6 + extraRotation;
+        canvas.style.transition = "transform " + seconds + "s cubic-bezier(.12,.72,.08,1)";
+        canvas.style.transform = "rotate(" + currentRotation + "deg)";
+        window.setTimeout(resolve, seconds * 1000 + 100);
+      });
+    }
+    async function spin() {
       if (spinning) return;
       spinning = true; button.disabled = true;
-      button.textContent = "轉緊……";
-      result.textContent = "睇下今次揀中邊款……";
-      const winningIndex = Math.floor(Math.random() * dishes.length);
-      const winningCentre = (winningIndex + 0.5) * segmentAngle;
-      const targetModulo = (360 - winningCentre) % 360;
-      const currentModulo = ((currentRotation % 360) + 360) % 360;
-      const extraRotation = (targetModulo - currentModulo + 360) % 360;
-      currentRotation += 360 * 6 + extraRotation;
-      canvas.style.transition = "transform 5.2s cubic-bezier(.12,.72,.08,1)";
-      canvas.style.transform = "rotate(" + currentRotation + "deg)";
-      window.setTimeout(() => {
-        spinning = false; button.disabled = false;
-        button.textContent = "再轉一次";
-        picker.value = winningIndex;
-        showDish(winningIndex);
-      }, 5300);
+      const count = (preMeals > 1 && preDifferent) ? preMeals : 1;
+      const pool = dishes.map((_, i) => i);
+      const winners = [];
+      for (let k = 0; k < count; k++) {
+        winners.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      }
+      results = [];
+      renderAll(false);
+      for (let k = 0; k < count; k++) {
+        button.textContent = count > 1 ? "轉緊第 " + (k + 1) + " 餐……" : "轉緊……";
+        result.textContent = count > 1 ? "睇下第 " + (k + 1) + " 餐揀中邊款……" : "睇下今次揀中邊款……";
+        await spinTo(winners[k], count > 1 ? 2.6 : 5.2);
+        results.push({ recipe: RECIPES[winners[k]], baseMeals: count > 1 ? 1 : preMeals, packed: 0 });
+        result.textContent = "揀中：" + results.map(r => r.recipe.name).join("、");
+        renderAll(false);
+      }
+      spinning = false; button.disabled = false;
+      button.textContent = "再轉一次";
+      renderAll(true);
     }
+    refreshPre();
     drawWheel();
     button.addEventListener("click", spin);
   </script>
