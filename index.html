@@ -111,18 +111,31 @@
 
     <div class="wheel-wrap">
       <div class="pointer" aria-hidden="true"></div>
-      <canvas id="wheel" width="1000" height="1000" aria-label="有 40 格嘅隨機輪盤"></canvas>
+      <canvas id="wheel" width="1000" height="1000" aria-label="有 60 款菜式嘅隨機輪盤"></canvas>
       <div class="hub" aria-hidden="true">🍽️</div>
     </div>
 
     <button id="spin" type="button">開始轉輪盤</button>
     <p id="result" aria-live="polite">準備好未？</p>
-    <p class="hint">暫時用 1–40 號代替菜式，之後可以再換成真正菜名。</p>
+    <p class="hint">輪盤入面共有 60 款菜式。</p>
   </main>
 
   <script>
-    // 之後加菜式嗰陣，將呢度嘅數字逐個換成菜名就得。
-    const dishes = Array.from({ length: 40 }, (_, index) => String(index + 1));
+    const dishes = [
+      "番茄炒蛋", "生菜魚肉", "煙肉金菇", "豆豉排骨", "瑞士雞翼",
+      "蜜糖雞翼", "麻婆豆腐", "打拋豬", "苦瓜炒蛋", "蝦仁炒蛋",
+      "親子丼飯", "肉醬意粉", "漢堡扒", "魚香茄子", "日式薯仔燉肉",
+      "各類咖哩", "煎墨魚餅", "煎蝦餅", "冬菇蒸雞", "蔥爆牛肉",
+      "鹽水雞", "番茄豬扒", "冬菇蒸肉餅", "日式炒麵", "叉燒",
+      "燒肉", "生炒糯米飯", "各類炒飯", "紅酒燴牛肉", "泰式金邊粉",
+      "壽司卷", "照燒雞扒", "黑椒雞扒", "煎釀三寶", "燒雞",
+      "Poke飯", "粟米肉粒", "螞蟻上樹", "醉雞米線", "B仔雞翼",
+      "奶油燉雞", "白菜豬肉煲", "蘿蔔豬肉煲", "味噌烤三文魚", "粟米蛋餅",
+      "西檸雞", "口水雞", "韓式海鮮煎餅", "冬菇釀蝦滑", "生薑燒豬肉",
+      "可樂餅", "芝士炸豬扒",
+      "日式浸蔬菜", "剎利亞雞翼", "豚汁煮", "蒜香牛扒",
+      "吞拿魚飯", "啤酒雞", "辣酒煮蠔", "泰式牛扒"
+    ];
     const colours = ["#f97316", "#facc15", "#22c55e", "#38bdf8", "#a78bfa", "#fb7185"];
     const canvas = document.querySelector("#wheel");
     const context = canvas.getContext("2d");
@@ -147,7 +160,7 @@
         context.fillStyle = colours[index % colours.length];
         context.fill();
         context.strokeStyle = "#ffffff";
-        context.lineWidth = 4;
+        context.lineWidth = 3;
         context.stroke();
 
         context.save();
@@ -156,8 +169,8 @@
         context.textAlign = "right";
         context.textBaseline = "middle";
         context.fillStyle = "#1c1917";
-        context.font = "700 34px system-ui, sans-serif";
-        context.fillText(dish, radius - 28, 0);
+        context.font = "700 27px system-ui, sans-serif";
+        context.fillText(dish, radius - 24, 0);
         context.restore();
       });
 
@@ -173,7 +186,7 @@
       spinning = true;
       button.disabled = true;
       button.textContent = "轉緊……";
-      result.textContent = "睇下今次揀中邊格……";
+      result.textContent = "睇下今次揀中邊款……";
 
       const winningIndex = Math.floor(Math.random() * dishes.length);
       // Segment 1 starts at the top. Rotate so the winning segment's centre
@@ -191,7 +204,7 @@
         spinning = false;
         button.disabled = false;
         button.textContent = "再轉一次";
-        result.textContent = `揀中：第 ${dishes[winningIndex]} 格`;
+        result.textContent = `揀中：${dishes[winningIndex]}`;
       }, 5300);
     }
 
