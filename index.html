@@ -72,7 +72,7 @@
       <div class="card">
         <h2>買餸清單</h2>
         <div class="summary" id="shopSummary"></div>
-        <p class="meta">所有菜式嘅材料已經合併做一張清單，同一樣材料會加總份量。撳一下就可以剔走，代表買咗；剔號會記住，重新整理頁面都唔會唔見。</p>
+        <p class="meta">所有菜式嘅材料已經合併做一張清單，同一樣材料會加總份量；水、油、鹽、糖、麻油、料酒呢啲屋企基本材料唔會列出嚟。撳一下就可以剔走，代表買咗；剔號會記住，重新整理頁面都唔會唔見。</p>
         <ul class="checklist" id="shopList"></ul>
         <button class="clearbtn" id="clearTicks" type="button">清除所有剔號</button>
       </div>
@@ -187,7 +187,7 @@
       "新鮮冬菇":"冬菇","蛋":"雞蛋","砂糖":"糖","白糖":"糖",
       "食油":"油","菜油":"油","日式醬油":"生抽","醬油":"生抽"
     };
-    const SKIP = new Set(["水","清水","水或雞湯","雞湯或水","水或鰹魚高湯","冰水"]);
+    const SKIP = new Set(["水","清水","水或雞湯","雞湯或水","水或鰹魚高湯","冰水","油","鹽","糖","麻油","芝麻油","料酒","紹興酒","米酒","花雕酒"]); // 屋企基本材料，唔使買
     function canonName(name) {
       name = name.replace(/^醬汁[:：]/, "").trim();
       name = name.split("或")[0].split("／")[0].trim();
