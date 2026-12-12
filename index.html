@@ -7,11 +7,12 @@
   <style>
     :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif; background: #fff7ed; color: #292524; }
     * { box-sizing: border-box; }
+    html, body { overflow-x: clip; }
     body { margin: 0; min-height: 100vh; padding: 24px 16px 48px; }
     main { width: min(680px, 100%); margin: 0 auto; text-align: center; }
     h1 { margin: 0 0 8px; font-size: clamp(2rem, 7vw, 3.5rem); letter-spacing: .04em; }
     .subtitle { margin: 0 0 28px; color: #78716c; font-size: 1.05rem; }
-    .wheel-wrap { position: relative; width: min(92vw, 560px); aspect-ratio: 1; margin: 0 auto; }
+    .wheel-wrap { position: relative; width: min(100%, 560px); aspect-ratio: 1; margin: 0 auto; }
     .pointer { position: absolute; z-index: 2; top: -8px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 18px solid transparent; border-right: 18px solid transparent; border-top: 34px solid #dc2626; filter: drop-shadow(0 3px 3px rgb(0 0 0 / .25)); }
     canvas { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 18px 45px rgb(120 53 15 / .25); will-change: transform; }
     .hub { position: absolute; z-index: 1; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 18%; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: #fff; border: 6px solid #292524; font-size: clamp(1.4rem, 6vw, 2.4rem); box-shadow: 0 6px 18px rgb(0 0 0 / .2); pointer-events: none; }
@@ -19,7 +20,7 @@
     button.spin:disabled { cursor: wait; opacity: .65; }
     #result { min-height: 2.2em; margin: 24px 0 0; font-size: clamp(1.4rem, 5vw, 2rem); font-weight: 800; }
     .hint { color: #a8a29e; }
-    .card { text-align: left; background: #fff; border: 1px solid #fed7aa; border-radius: 20px; padding: 20px; margin-top: 24px; box-shadow: 0 10px 30px rgb(120 53 15 / .08); }
+    .card { overflow-wrap: anywhere; text-align: left; background: #fff; border: 1px solid #fed7aa; border-radius: 20px; padding: 20px; margin-top: 24px; box-shadow: 0 10px 30px rgb(120 53 15 / .08); }
     .card h2 { margin: 0 0 4px; font-size: 1.6rem; }
     .card h3 { margin: 20px 0 8px; font-size: 1.15rem; }
     .meta { color: #57534e; margin: 4px 0; }
